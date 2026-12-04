@@ -146,7 +146,7 @@ TokenType Lexer::readTokenType() {
         advance(match->length);
         return match->type;
     }
-    throw std::runtime_error("недопустимый символ");
+    fail(column_, "недопустимый символ");
 }
 
 TokenType Lexer::readWord() {
@@ -166,9 +166,10 @@ TokenType Lexer::readNumber() {
 
     auto type = TokenType::IntegerLiteral;
     if (current() == '.') {
+        const auto dotColumn = column_;
         advance();
         if (!isDigit(current())) {
-            throw std::runtime_error("после десятичной точки ожидается цифра");
+            fail(dotColumn, "после десятичной точки ожидается цифра");
         }
         do {
             advance();
@@ -177,13 +178,14 @@ TokenType Lexer::readNumber() {
     }
 
     if (isIdentifierStart(current())) {
-        throw std::runtime_error("после числа нельзя сразу писать букву или '_'");
+        fail(column_, "после числа нельзя сразу писать букву или '_'");
     }
     return type;
 }
 
 TokenType Lexer::readQuotedLiteral() {
     const char quote = current();
+    const auto openingColumn = column_;
     const bool isChar = quote == '\'';
     std::size_t length = 0;
     advance();
@@ -191,28 +193,43 @@ TokenType Lexer::readQuotedLiteral() {
     while (current() != quote) {
         const char symbol = current();
         if (position_ == source_.size() || symbol == '\n' || symbol == '\r') {
-            throw std::runtime_error("незакрытый литерал");
+            fail(openingColumn, "незакрытый литерал");
         }
         if (isChar && length == 1) {
-            throw std::runtime_error("символьный литерал содержит больше одного символа");
+            fail(column_, "символьный литерал содержит больше одного символа");
         }
         if (symbol == '\\') {
+            const auto escapeColumn = column_;
             advance();
             if (escapeCodes.find(current()) == std::string_view::npos) {
-                throw std::runtime_error("недопустимая escape-последовательность");
+                fail(escapeColumn, "недопустимая escape-последовательность");
             }
         } else if (symbol < ' ' || symbol > '~') {
-            throw std::runtime_error("недопустимый символ в литерале");
+            fail(column_, "недопустимый символ в литерале");
         }
         advance();
         ++length;
     }
 
     if (isChar && length == 0) {
-        throw std::runtime_error("пустой символьный литерал");
+        fail(openingColumn, "пустой символьный литерал");
     }
     advance();
     return isChar ? TokenType::CharLiteral : TokenType::StringLiteral;
+}
+
+void Lexer::fail(std::size_t column, std::string_view message) const {
+    throw std::runtime_error(std::to_string(line_) + ":" + std::to_string(column) + ": " +
+                             std::string(message));
+}
+
+std::vector<Token> tokenize(std::string_view source) {
+    Lexer scanner(source);
+    std::vector<Token> tokens;
+    do {
+        tokens.push_back(scanner.next());
+    } while (tokens.back().type != TokenType::End);
+    return tokens;
 }
 
 } // namespace lexer
