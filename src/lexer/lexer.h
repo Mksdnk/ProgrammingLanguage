@@ -18,6 +18,8 @@ private:
     void skipWhitespace();
     TokenType readTokenType();
     TokenType readWord();
+    TokenType readNumber();
+    TokenType readQuotedLiteral();
 
     std::string_view source_;
     std::size_t position_ = 0;

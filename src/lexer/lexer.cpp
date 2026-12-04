@@ -68,6 +68,7 @@ constexpr FixedLexeme fixedLexemes[] = {
 };
 
 constexpr std::string_view whitespace = " \t\n\r\f\v";
+constexpr std::string_view escapeCodes = "ntr\\'\"";
 
 const Trie& fixedTokenTrie() {
     static const Trie trie = [] {
@@ -133,6 +134,13 @@ TokenType Lexer::readTokenType() {
     if (isIdentifierStart(first)) {
         return readWord();
     }
+    if (isDigit(first)) {
+        return readNumber();
+    }
+    if (first == '\'' || first == '"') {
+        return readQuotedLiteral();
+    }
+
     const auto match = fixedTokenTrie().findLongestPrefix(source_.substr(position_));
     if (match) {
         advance(match->length);
@@ -149,6 +157,62 @@ TokenType Lexer::readWord() {
 
     const auto word = source_.substr(start, position_ - start);
     return fixedTokenTrie().findExact(word).value_or(TokenType::Identifier);
+}
+
+TokenType Lexer::readNumber() {
+    do {
+        advance();
+    } while (isDigit(current()));
+
+    auto type = TokenType::IntegerLiteral;
+    if (current() == '.') {
+        advance();
+        if (!isDigit(current())) {
+            throw std::runtime_error("после десятичной точки ожидается цифра");
+        }
+        do {
+            advance();
+        } while (isDigit(current()));
+        type = TokenType::FloatLiteral;
+    }
+
+    if (isIdentifierStart(current())) {
+        throw std::runtime_error("после числа нельзя сразу писать букву или '_'");
+    }
+    return type;
+}
+
+TokenType Lexer::readQuotedLiteral() {
+    const char quote = current();
+    const bool isChar = quote == '\'';
+    std::size_t length = 0;
+    advance();
+
+    while (current() != quote) {
+        const char symbol = current();
+        if (position_ == source_.size() || symbol == '\n' || symbol == '\r') {
+            throw std::runtime_error("незакрытый литерал");
+        }
+        if (isChar && length == 1) {
+            throw std::runtime_error("символьный литерал содержит больше одного символа");
+        }
+        if (symbol == '\\') {
+            advance();
+            if (escapeCodes.find(current()) == std::string_view::npos) {
+                throw std::runtime_error("недопустимая escape-последовательность");
+            }
+        } else if (symbol < ' ' || symbol > '~') {
+            throw std::runtime_error("недопустимый символ в литерале");
+        }
+        advance();
+        ++length;
+    }
+
+    if (isChar && length == 0) {
+        throw std::runtime_error("пустой символьный литерал");
+    }
+    advance();
+    return isChar ? TokenType::CharLiteral : TokenType::StringLiteral;
 }
 
 } // namespace lexer
