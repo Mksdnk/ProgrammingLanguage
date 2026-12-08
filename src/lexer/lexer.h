@@ -1,0 +1,28 @@
+#pragma once
+
+#include "token.h"
+
+#include <cstddef>
+#include <string_view>
+
+namespace lexer {
+
+class Lexer {
+public:
+    explicit Lexer(std::string_view source);
+    Token next();
+
+private:
+    char current() const;
+    void advance(std::size_t count = 1);
+    void skipWhitespace();
+    TokenType readTokenType();
+    TokenType readWord();
+
+    std::string_view source_;
+    std::size_t position_ = 0;
+    std::size_t line_ = 1;
+    std::size_t column_ = 1;
+};
+
+} // namespace lexer
