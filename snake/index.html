@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11111a">
+  <title>Змейка</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="profiles.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="arena.js"></script>
+  <script defer src="duel.js"></script>
+  <script defer src="render.js"></script>
+  <script defer src="main.js"></script>
+</head>
+<body data-palette="iris" data-theme="dark">
+  <main class="app">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <h1>Змейка</h1>
+      </div>
+      <button type="button" id="profiles-open" class="profile-button"><span class="avatar" aria-hidden="true" id="avatar">Г</span><span id="active-name">Гость</span><span aria-hidden="true">⌄</span></button>
+    </header>
+
+    <div class="layout">
+      <section class="game-panel" aria-label="Игра">
+        <div class="game-toolbar">
+          <div><h2 id="game-title">Одиночная игра</h2><p id="board-label" class="muted">Обычное поле · 28 × 22</p></div>
+          <div class="game-actions">
+            <button type="button" class="quiet" id="pause" disabled>Пауза</button>
+            <button type="button" class="filled" id="play">Играть</button>
+          </div>
+        </div>
+        <div class="stage" id="stage" tabindex="-1">
+          <div class="boards" id="boards">
+            <div class="view">
+              <div class="player-label"><span id="view-name-1">Игрок 1</span><span class="view-score" id="view-score-1">0</span></div>
+              <canvas id="view-1" aria-label="Поле первого игрока"></canvas>
+            </div>
+            <div class="view" id="second-view" hidden>
+              <div class="player-label second"><span id="view-name-2">Игрок 2</span><span class="view-score" id="view-score-2">0</span></div>
+              <canvas id="view-2" aria-label="Поле второго игрока"></canvas>
+            </div>
+          </div>
+          <div class="overlay" id="overlay">
+            <div class="overlay-card">
+              <span id="overlay-icon" class="overlay-icon" aria-hidden="true">↗</span>
+              <h3 id="overlay-title">Готовы к игре?</h3>
+              <p id="overlay-detail">Собирай яблоки и обходи свой хвост.</p>
+              <button type="button" id="overlay-play" class="filled">Начать игру</button>
+            </div>
+          </div>
+        </div>
+        <div class="status-bar">
+          <div class="keys"><span class="status-dot"></span><span id="controls-1">Игрок 1</span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div>
+          <div class="keys" id="controls-2" hidden><span class="status-dot violet"></span><span>Игрок 2</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+          <span class="touch-hint">Свайп по своему полю</span>
+          <span class="best"><span>Рекорд</span> <strong id="best-score">0</strong></span>
+        </div>
+      </section>
+
+      <aside class="settings" aria-label="Настройки игры">
+        <section class="setting-card">
+          <h2>Режим</h2>
+          <div class="modes" id="modes" aria-label="Режим игры">
+            <button type="button" class="mode" data-mode="solo" aria-pressed="true"><span class="mode-icon" aria-hidden="true">●</span><span><strong>Соло</strong><small>На свой рекорд</small></span></button>
+            <button type="button" class="mode" data-mode="arena" aria-pressed="false"><span class="mode-icon" aria-hidden="true">◉</span><span><strong>Общая арена</strong><small>Одна карта, две камеры</small></span></button>
+            <button type="button" class="mode" data-mode="duel" aria-pressed="false"><span class="mode-icon" aria-hidden="true">◧</span><span><strong>1 на 1</strong><small>Два поля, общий старт</small></span></button>
+          </div>
+          <label class="label" for="second-profile" id="second-profile-label" hidden>Профиль игрока 2</label>
+          <select id="second-profile" hidden></select>
+        </section>
+
+        <section class="setting-card">
+          <h2>Поле</h2>
+          <div class="field-row">
+            <label for="size">Размер</label>
+            <select id="size">
+              <option value="small">Компактное</option>
+              <option value="medium" selected>Обычное</option>
+              <option value="large">Большое</option>
+              <option value="endless">Бесконечное</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="speed">Скорость</label>
+            <select id="speed">
+              <option value="relaxed">Спокойная</option>
+              <option value="normal" selected>Обычная</option>
+              <option value="fast">Быстрая</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="setting-card appearance">
+          <h2>Оформление</h2>
+          <div class="swatches" id="palettes" aria-label="Цветовая палитра">
+            <button type="button" class="swatch iris" data-palette="iris" aria-label="Ирис" aria-pressed="true"></button>
+            <button type="button" class="swatch moss" data-palette="moss" aria-label="Мята" aria-pressed="false"></button>
+            <button type="button" class="swatch peach" data-palette="peach" aria-label="Персик" aria-pressed="false"></button>
+            <button type="button" class="swatch sky" data-palette="sky" aria-label="Небо" aria-pressed="false"></button>
+          </div>
+          <div class="field-row"><label for="theme">Тема</label><select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option><option value="system">Системная</option></select></div>
+          <div class="field-row"><label for="skin">Змейка</label><select id="skin"><option value="soft">Мягкая</option><option value="pixel">Пиксели</option><option value="pearl">Бусины</option></select></div>
+        </section>
+      </aside>
+    </div>
+    <p id="announcement" class="sr-only" aria-live="polite"></p>
+    <p id="storage-warning" class="storage-warning" hidden>Браузер заблокировал локальное хранилище. Профили и настройки доступны до закрытия страницы.</p>
+  </main>
+
+  <dialog id="profiles" aria-labelledby="profiles-title">
+    <div class="dialog-header"><h2 id="profiles-title">Профили</h2><button type="button" class="quiet" id="profiles-close" aria-label="Закрыть">×</button></div>
+    <ul id="profile-list" class="profile-list"></ul>
+    <form id="profile-form" class="profile-form">
+      <label class="sr-only" for="profile-name">Имя профиля</label>
+      <input id="profile-name" placeholder="Имя профиля" maxlength="24" required>
+      <button type="submit" class="filled" id="profile-submit">Создать</button>
+    </form>
+    <p class="muted small">Профили, настройки и рекорды хранятся в этом браузере.</p>
+    <button type="button" class="danger" id="reset-all">Удалить данные игры</button>
+  </dialog>
+
+  <dialog id="confirmation" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p class="muted" id="confirm-detail"></p>
+    <form method="dialog" class="confirm-actions">
+      <button type="submit" value="cancel" class="quiet" autofocus>Отмена</button>
+      <button type="submit" value="delete" class="danger">Удалить</button>
+    </form>
+  </dialog>
+</body>
+</html>
