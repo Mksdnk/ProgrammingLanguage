@@ -47,33 +47,47 @@ std::string_view nodeKindName(parser::NodeKind kind) {
     return "Неизвестный узел";
 }
 
-void printTree(const parser::Node& node, std::size_t depth = 0) {
-    std::cout << std::string(depth * 2, ' ')
-              << node.token.line << ':' << node.token.column << '\t' << nodeKindName(node.kind);
+void printNodes(const parser::Node& node, bool showAst, std::size_t depth = 0) {
+    if (showAst) {
+        std::cout << std::string(depth * 2, ' ');
+    }
+    std::cout << node.token.line << ':' << node.token.column << '\t' << nodeKindName(node.kind);
     if (!node.token.lexeme.empty()) {
         std::cout << '\t' << node.token.lexeme;
     }
     std::cout << '\n';
 
     for (const auto& child : node.children) {
-        printTree(child, depth + 1);
+        printNodes(child, showAst, depth + 1);
     }
 }
 
 } // namespace
 
 int main(int argc, char* argv[]) {
-    if (argc > 2) {
-        std::cerr << "Использование: " << argv[0] << " [файл программы]\n";
-        return 1;
+    bool showAst = false;
+    bool readOptions = true;
+    const char* path = nullptr;
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view argument = argv[i];
+        if (readOptions && argument == "--ast") {
+            showAst = true;
+        } else if (readOptions && argument == "--") {
+            readOptions = false;
+        } else if (path == nullptr && (!readOptions || argument.substr(0, 2) != "--")) {
+            path = argv[i];
+        } else {
+            std::cerr << "Использование: " << argv[0] << " [--ast] [--] [файл программы]\n";
+            return 1;
+        }
     }
 
     std::ifstream file;
     std::istream* input = &std::cin;
-    if (argc == 2) {
-        file.open(argv[1], std::ios::binary);
+    if (path != nullptr) {
+        file.open(path, std::ios::binary);
         if (!file) {
-            std::cerr << "Не удалось открыть файл: " << argv[1] << '\n';
+            std::cerr << "Не удалось открыть файл: " << path << '\n';
             return 1;
         }
         input = &file;
@@ -83,7 +97,7 @@ int main(int argc, char* argv[]) {
         const std::string source{std::istreambuf_iterator<char>(*input),
                                  std::istreambuf_iterator<char>()};
         parser::Parser syntax(source);
-        printTree(syntax.parse());
+        printNodes(syntax.parse(), showAst);
     } catch (const std::exception& error) {
         std::cerr << "Ошибка: " << error.what() << '\n';
         return 1;
